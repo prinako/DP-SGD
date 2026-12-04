@@ -64,16 +64,43 @@ def verify(path, record):
     return record["sha256"]
 
 
-def load_models(args):
-    root = args.pecsc.resolve()
+class PecscCheckoutError(ValueError):
+    """An invalid checkout supplied through --pecsc."""
+
+
+def validate_pecsc_checkout(path):
+    root = path.resolve()
+    if not root.is_dir():
+        raise PecscCheckoutError(
+            f"pecSC directory not found at {root}. From the DP-SGD root, run "
+            "'git clone --branch kd-exp https://github.com/prinako/pecSC.git pecSC' "
+            f"and 'git -C pecSC checkout --detach {PECSC_REVISION}', "
+            "or pass --pecsc PATH to an existing checkout at that revision."
+        )
 
     def git(*command):
-        return subprocess.check_output(["git", "-C", str(root), *command], text=True).strip()
+        try:
+            return subprocess.check_output(
+                ["git", "-C", str(root), *command], text=True, stderr=subprocess.PIPE
+            ).strip()
+        except FileNotFoundError as exc:
+            raise PecscCheckoutError("Install Git to validate the pecSC checkout.") from exc
+        except subprocess.CalledProcessError as exc:
+            raise PecscCheckoutError(
+                f"Cannot inspect the pecSC checkout at {root}: {exc.stderr.strip()}"
+            ) from exc
 
-    if git("rev-parse", "HEAD") != PECSC_REVISION or git(
-        "status", "--porcelain", "--untracked-files=all", "--", "models"
-    ):
-        raise ValueError(f"Use pecSC revision {PECSC_REVISION} with a clean models directory")
+    if Path(git("rev-parse", "--show-toplevel")).resolve() != root:
+        raise PecscCheckoutError(f"--pecsc must point to the root of the pecSC checkout: {root}")
+    if git("rev-parse", "HEAD") != PECSC_REVISION:
+        raise PecscCheckoutError(f"Use pecSC revision {PECSC_REVISION} at {root}.")
+    if git("status", "--porcelain", "--untracked-files=all", "--", "models"):
+        raise PecscCheckoutError(f"Use a clean pecSC models directory at {root}.")
+    return root
+
+
+def load_models(args):
+    root = validate_pecsc_checkout(args.pecsc)
     sys.path.insert(0, str(root))
     try:
         from models.transceiver import DeepSC
