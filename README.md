@@ -45,6 +45,19 @@ On Linux x86-64 with a compatible NVIDIA GPU and driver, use `uv run --locked --
 
 Both trained arms use Poisson sampling, sentence-averaged cross-entropy, and the same learning rate and scheduled number of steps. The pilot applies DeepSC's AWGN noise convention after normalizing each sentence's non-padding channel symbols to unit mean energy. Per-sentence normalization avoids coupling records through a batch-wide normalization factor. At each SNR and trial seed, the initial, SGD, and DP-SGD receivers decode the same noisy batch. Compare scores within this protocol because pecSC's original benchmark uses batch-wide normalization.
 
+## Plot training repeats
+
+Open `dp_sgd_article_plots.ipynb` with the project's Python kernel. In the first
+code cell, edit `RUN_CSVS` to list one `trials.csv` or `summary.csv` per
+training run. Keep each `run.json` beside its CSV to validate the recorded
+settings. Run all cells to export PDF and PNG figures and print the paired
+DP-SGD minus SGD differences.
+
+The notebook first averages matched channel trials within each training run,
+then gives each run equal weight. For multiple runs, the whiskers span the
+range of training-run means. The figures already in `figures/` show the
+original single-run pilot. The CSV files can stay in your local `runs/` directory.
+
 ## Results and privacy scope
 
 | File | Contents |
