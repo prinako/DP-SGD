@@ -11,13 +11,13 @@ import torch
 
 from .data import load_data, synthetic_data
 from .evaluation import evaluate
-from .model import PECSC_REVISION, load_models
+from .model import PECSC_REVISION, PecscCheckoutError, load_models
 from .training import train_receiver
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Compare SGD and DP-SGD on a frozen DeepSC transmitter")
-    parser.add_argument("--pecsc", type=Path, required=True)
+    parser.add_argument("--pecsc", type=Path, required=True, help="Path to the pinned pecSC Git checkout")
     parser.add_argument("--output", type=Path, required=True, help="New local output directory")
     parser.add_argument("--synthetic", action="store_true", help="Offline smoke test with public toy data")
     inputs = ("teacher-manifest", "encoder", "decoder", "tokenizer", "train", "evaluation")
@@ -99,7 +99,10 @@ def summarize(rows, cosine_metric):
 def main(argv=None):
     args = parse_args(argv)
     torch.manual_seed(args.seed)
-    transmitter, initial, arch, provenance = load_models(args)
+    try:
+        transmitter, initial, arch, provenance = load_models(args)
+    except PecscCheckoutError as exc:
+        raise SystemExit(f"error: {exc}") from None
     transmitter.to(args.device)
     initial.to(args.device).eval()
     dataset = synthetic_data() if args.synthetic else load_data(

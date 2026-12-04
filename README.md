@@ -9,12 +9,14 @@ This experiment compares SGD and DP-SGD for text reconstruction in DeepSC across
 Install uv and use the pinned pecSC checkout. uv selects Python 3.12 and installs the versions in `uv.lock`. The pilot imports the existing DeepSC architecture and loads local checkpoints in pecSC's format.
 
 ```bash
-git clone --branch kd-exp https://github.com/prinako/pecSC.git
+git clone --branch kd-exp https://github.com/prinako/pecSC.git pecSC
 git -C pecSC checkout --detach bb99df8c344504457555ee1ea93d7b536fc9c32a
 uv sync --locked
 ```
 
-Run the offline smoke test and the privacy regression tests.
+`--pecsc pecSC` looks for the checkout inside the current directory. If you already have a separate checkout at the pinned revision, pass its path, for example `--pecsc ../pecSC`. For the regression tests, set `PECSC_DIR` to the same path if it is outside this repository.
+
+Run the smoke test and the privacy regression tests from the DP-SGD root.
 
 ```bash
 uv run --locked python -m dp_sgd --pecsc pecSC --synthetic --output runs/smoke
