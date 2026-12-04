@@ -17,9 +17,13 @@ cuda = ["torch==2.7.1; sys_platform == 'linux' and platform_machine == 'x86_64'"
 
 [dependency-groups]
 cpu = ["torch==2.7.1"]
+notebook = [
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+]
 
 [tool.uv]
-default-groups = ["cpu"]
+default-groups = ["cpu", "notebook"]
 conflicts = [[{ group = "cpu" }, { extra = "cuda" }]]
 
 [tool.uv.sources]
